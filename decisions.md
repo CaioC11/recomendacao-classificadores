@@ -1,6 +1,6 @@
 # Decisões de desenho do experimento (versão 1)
 
-Última atualização: 16/nov/2026. Cada decisão traz o motivo e os números que a sustentam.
+Última atualização: 05/dez/2026. Cada decisão traz o motivo e os números que a sustentam.
 Há hipóteses ou escolhas ainda em aberto.
 ---
 
@@ -398,6 +398,12 @@ das famílias dentro de cada base e a correlação é de Spearman, uma por base,
 - Os limiares da regra de limpeza (200 runs, 0,5% da task, ±0,0005, janela de 0,47 a
   0,53) não tiveram análise de sensibilidade; o efeito total da limpeza é delimitado pela
   comparação com e sem limpeza (`tab_sub3_sem_limpeza`)
+- **Variância local em famílias parciais nas sensibilidades (`58 × 22` e `60 × 22`):**
+  como os `NaN` das tabelas de desempenho não são imputados, nas sensibilidades que
+  incluem as 14 bases só-`sklearn` uma família ausente nessas bases pode ter seu escore
+  no $k$-NN agregado a partir de menos de $k$ vizinhos (no limite, apenas 1 vizinho),
+  aumentando a variância local da estimativa. Esse efeito não ocorre no núcleo principal
+  (`45 × 17`), que não possui células faltantes.
 
 ## 15. Pendências
 - **Extração das metacaracterísticas (`pymfe`):** calcular os grupos `general`,
@@ -438,3 +444,138 @@ das famílias dentro de cada base e a correlação é de Spearman, uma por base,
   geradas na Fase 2.
 - **Limiar de materialidade para a acurácia:** definir se LIM = 0,005 (calibrado em AUC)
   vale também para a acurácia ou se é recalibrado, antes de ver os resultados da acurácia.
+
+## 16. Protocolo congelado de modelagem e avaliação
+
+Protocolo definido e congelado integralmente antes da execução de qualquer recomendador
+($k$-NN ou baseline). Como a configuração principal é fixada *a priori* com base teórica
+e nas propriedades das entradas, não se utiliza conjunto de validação separado: a validação
+*leave-one-dataset-out* (LODO) avalia diretamente o desempenho fora da amostra da
+configuração fixa, evitando *data snooping*.
+
+### 16.1 Alinhamento da acurácia e limiar de materialidade (`LIM`)
+- **Alinhamento de cobertura:** as tabelas de acurácia (`data/tabelas_acuracia/`) têm
+  dimensão `(60, 22)`, exatamente 206 células faltantes e máscara de `NaN` idêntica à
+  da AUC (`True`), preservando os mesmos recortes do núcleo (`45 × 17`) e das
+  sensibilidades (`58 × 22` e `60 × 22`).
+- **Calibração do `LIM` da acurácia:** nas 1.054 distâncias entre famílias vizinhas por
+  base na `tab_sub3` de acurácia, observa-se mediana `0,00233`, média `0,00949`, quartis
+  `0,00076` e `0,00808`, e máximo `0,40949` (67,6% dos pares abaixo de `0,005`). No
+  núcleo `45 × 17` (720 pares), os valores são mediana `0,00252`, média `0,00936`,
+  quartis `0,00084` e `0,00779` (67,9% abaixo de `0,005`). A distribuição local coincide
+  com a da AUC (mediana `0,00288`, quartis `0,00082` e `0,00884`, 62,6% abaixo de
+  `0,005`).
+- **Decisão:** manter **`LIM = 0,005`** (0,5 ponto percentual) como limiar de
+  materialidade único para AUC e acurácia, sempre acompanhado do arrependimento contínuo
+  e do Top-1 estrito ($R_i = 0$).
+
+### 16.2 Auditoria das metacaracterísticas e pré-processamento no LODO
+- **Matriz extraída (`data/metacaracteristicas.csv`):** 60 bases × 72 metacaracterísticas
+  (71 determinísticas do `pymfe` nos grupos `general`, `statistical` e `info-theory`
+  com `transform_cat="one-hot-full"`, após excluir `attr_conc.mean` e `attr_conc.sd`, mais
+  `frac_missing` calculada antes da imputação simples por base).
+- **Auditoria pré-modelagem:** 0 valores infinitos e 0 colunas constantes (nas 60, 58 e
+  45 bases). Apenas 8 das 72 colunas contêm `NaN`:
+  - Acima de 50% (estruturais ou instáveis): `sd_ratio` (42/60; 29/45 = 64,4%),
+    `num_to_cat` (39/60; 31/45 = 68,9%, exatas 39 bases sem categóricas) e `can_cor.sd`
+    (31/60; 25/45 = 55,6%, exatas 31 bases binárias).
+  - Abaixo de 26%: `g_mean.mean`, `g_mean.sd`, `h_mean.mean` e `h_mean.sd` (15/60;
+    11/45 = 24,4% cada) e `cat_to_num` (7/60; 3/45 = 6,7%, exatas 7 bases sem numéricas).
+  - Escala e assimetria (núcleo `45 × 69`): 39 de 69 colunas apresentam $|\text{skew}| > 3$
+    e 10 ultrapassam $10^6$ (até $5{,}45 \times 10^7$ em `cov.mean`); `frac_missing` e
+    `nr_norm` têm $\text{IQR} = 0$ no núcleo. Por esses dois motivos, descartou-se
+    *a priori* `MinMaxScaler` (esmaga bases normais sob outliers) e `RobustScaler`
+    (divide caudas pesadas por IQRs pequenos, levando `cov.sd` a ~400.000 e deixando
+    colunas com $\text{IQR} = 0$ em escala bruta).
+- **Pipeline dentro do LODO:** em cada dobra do LODO, todas as
+  etapas são ajustadas (`fit`) estritamente nas $N - 1$ bases de treino e apenas
+  aplicadas (`transform`) à base de teste:
+  1. **Corte de `NaN`:** descarte de colunas com $> 30\%$ de `NaN` no treino da
+     dobra (remove `sd_ratio`, `num_to_cat` e `can_cor.sd`, mantendo 69 colunas).
+  2. **Variância zero:** descarte defensivo de colunas com `nunique <= 1` no treino.
+  3. **Imputação:** imputação dos `NaN` residuais pela **mediana do treino**.
+  4. **Escalonamento:** padronização via **`StandardScaler`** (*z-score*) ajustado
+     no treino da dobra.
+- **Sensibilidades de pré-processamento (*one-at-a-time*, dentro do LODO):**
+  - Imputação: `KNNImputer` ($k = 5$, pesos uniformes) nos `NaN` residuais da matriz de
+    metacaracterísticas.
+  - Escalonamento: `PowerTransformer` (Yeo-Johnson com padronização) no lugar de
+    `StandardScaler`, para verificar o impacto da assimetria das 39 colunas.
+
+### 16.3 Configuração do recomendador $k$-NN e referências
+- **Representação do alvo no treino:** dentro de cada base $v$ do treino, o desempenho
+  das $m_v$ famílias observadas é convertido em posto normalizado
+  $\tilde{r}_{vf} = (r_{vf} - 1) / (m_v - 1) \in [0, 1]$, onde $r_{vf} = 1$ indica a
+  melhor família e empates recebem posto médio.
+- **Configuração confirmatória principal:**
+  - Número de vizinhos: **$k = 5$**.
+  - Distância: **Manhattan ($L_1$)** sobre as metacaracterísticas padronizadas, escolhida
+    *a priori* para amortecer o peso de colunas com caudas pesadas.
+  - Ponderação: **inverso da distância**, $w_v = 1 / (d_v + 10^{-8})$.
+  - Escore previsto da família $f$ na base de teste $i$:
+    $\hat{s}_{if} = \sum_{v \in \mathcal{N}_k(i)} w_v \tilde{r}_{vf} / \sum_{v \in \mathcal{N}_k(i)} w_v$
+    (menor escore indica melhor posição recomendada).
+- **Grade fixa e sensibilidades do modelo (*one-at-a-time*, sem promoção pós-resultado):**
+  - Grade fixa de vizinhos: $k \in \{1, 3, 5, 7, 9\}$.
+  - Sensibilidade de distância: Euclidiana ($L_2$).
+  - Sensibilidade de ponderação: pesos uniformes ($w_v = 1$).
+- **Modelos de referência:**
+  - **Baseline de ranking médio:** ordena as famílias pelo posto normalizado médio
+    calculado estritamente nas $N - 1$ bases de treino de cada dobra.
+  - **Oráculo (*Virtual Best Solver*):** escolhe a melhor família observada em cada base
+    (arrependimento $= 0$, Top-1 $= 100\%$).
+  - **Recomendador aleatório analítico:** esperança exata sob sorteio uniforme entre as
+    $m_i$ famílias observadas na base $i$: arrependimento esperado
+    $\mathbb{E}[R_i] = y_i^* - \frac{1}{m_i}\sum_f y_{if}$; Top-1 estrito esperado $= c_i / m_i$
+    ($c_i$ = nº de famílias empatadas no máximo); Top-1 com tolerância esperado = fração
+    de famílias da base com $y_i^* - y_{if} \le \text{LIM}$; Spearman esperado $= 0$.
+
+### 16.4 Regras para células faltantes nas sensibilidades (`58 × 22` e `60 × 22`)
+- **Sem imputação do alvo:** os `NaN` das tabelas de desempenho não são imputados.
+- **Agregação dos vizinhos:** para cada família $f$, o escore $\hat{s}_{if}$ agrega
+  apenas os vizinhos $v \in \mathcal{N}_k(i)$ em que $f$ foi observada (sem exigência de
+  suporte mínimo). Se $f$ não estiver presente em nenhum dos $k$ vizinhos, usa-se como
+  *fallback* o posto normalizado médio de $f$ no treino da dobra.
+- **Avaliação condicional na base de teste:** o ranking previsto é filtrado para o
+  conjunto de famílias efetivamente observadas em $D_{\text{teste}}$ antes do cálculo
+  das métricas. Registra-se a **taxa de filtragem** (fração de bases em que o 1º lugar
+  irrestrito não existia em $D_{\text{teste}}$), reportada no total e separada entre
+  bases completas e bases só-`sklearn`.
+
+### 16.5 Métricas de avaliação e estratificações
+Todas as métricas são calculadas em **AUC** e em **acurácia**, sendo $y_i^*$ o melhor
+desempenho observado na base $i$ e $\hat{f}_1$ a família recomendada em 1º lugar:
+- **Principais:**
+  - **Arrependimento:** $R_i = y_i^* - y_{i, \hat{f}_1}$, resumido por **média** (com
+    desvio-padrão), **mediana** e **P90**.
+  - **Top-1 estrito:** taxa de bases com $R_i = 0$.
+  - **Top-1 com tolerância:** taxa de bases com $R_i \le \text{LIM}$ ($\text{LIM} = 0{,}005$).
+  - **Top-3 — orçamento de 3 famílias (9A):** **Hit@3** estrito
+    ($\min_{f \in \text{Top3}}(y_i^* - y_{if}) = 0$) e com tolerância ($\le \text{LIM}$),
+    acompanhados do **arrependimento do melhor no Top-3**,
+    $R_i^{(3)} = \min_{f \in \text{Top3}}(y_i^* - y_{if})$.
+- **Secundária:** correlação de postos de Spearman ($\rho$) por base (resumida por
+  mediana e IQR), calculada sobre as famílias observadas em $D_{\text{teste}}$.
+- **Estratificações obrigatórias:** todos os resultados do núcleo e das sensibilidades
+  são reportados no total e estratificados entre bases **binárias** e **multiclasse**
+  (em AUC e em acurácia); nas tabelas `58 × 22` e `60 × 22`, também entre **bases
+  completas** e **bases só-`sklearn`**.
+
+### 16.6 Inferência estatística
+- **Comparação confirmatória principal:** $k$-NN principal ($k = 5$, Manhattan $L_1$,
+  inverso da distância, mediana + `StandardScaler`) contra o baseline de ranking médio
+  no núcleo `45 × 17`, em AUC e em acurácia, utilizando o **teste de postos sinalizados
+  de Wilcoxon pareado** (bilateral, $\alpha = 0{,}05$) sobre as diferenças pareadas
+  $d_i = R_i^{\text{kNN}} - R_i^{\text{baseline}}$, acompanhado do placar de
+  vitórias/empates/derrotas (*win/tie/loss*).
+- **Intervalos de confiança:** ***bootstrap* pareado** sobre as bases ($B = 10.000$
+  reamostragens com reposição, semente fixa `42`, IC de 95% pelos percentis 2,5% e
+  97,5%) para diferença média e mediana de arrependimento e ganhos nas taxas de acerto.
+- **Múltiplas comparações:** apenas o confronto principal no núcleo `45 × 17` tem caráter
+  confirmatório com $p$-valor formal; os demais valores de $k$, variações de
+  pré-processamento/distância/ponderação e tabelas alternativas (`58 × 22`, `tab_med`,
+  `tab_max`, `tab_sub3_sem_limpeza`, `60 × 22`) são reportados com estimativas pontuais,
+  placar vitórias/empates/derrotas e ICs de 95% via *bootstrap* como análise exploratória
+  de robustez, sem promover variantes a modelo principal após a observação dos resultados.
+- Evidência: `src/extracao_metacaracteristicas.py`, `data/metacaracteristicas.csv` e
+  `notebooks/03_preparacao_acuracia.ipynb`.
