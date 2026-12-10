@@ -90,6 +90,9 @@ class PreprocessadorDobra:
             self.scaler_ = StandardScaler()
 
         self.scaler_.fit(arr)
+        saida = self.scaler_.transform(arr)
+        if not np.isfinite(saida).all() or (np.ptp(saida, axis=0) == 0).any():
+            raise ValueError("Pré-processamento gerou NaN/inf ou coluna constante.")
         return self
 
     def transform(self, X: pd.DataFrame) -> np.ndarray:
@@ -243,12 +246,12 @@ def ordenar_familias_deterministico(
     def _chave(familia: str) -> tuple[int, float, int, float, str]:
         val = float(escores_s_hat.loc[familia])
         is_nan = 1 if math.isnan(val) else 0
-        val_ord = 0.0 if is_nan else val
+        val_ord = 0.0 if is_nan else round(val, 12)  # empate numérico = empate
 
         if desempate is not None and familia in desempate.index:
             tie_val = float(desempate.loc[familia])
             tie_nan = 1 if math.isnan(tie_val) else 0
-            tie_ord = 0.0 if tie_nan else tie_val
+            tie_ord = 0.0 if tie_nan else round(tie_val, 12)
         else:
             tie_nan = 1
             tie_ord = 0.0
@@ -314,6 +317,8 @@ def avaliar_predicao_base(
         "regret_top3": regret_top3,
         "spearman": rho,
         "filtrada": foi_filtrada,
+        "familia_top1": ordem[0],
+        "ranking": "|".join(ordem),
     }
 
 
@@ -375,6 +380,23 @@ def avaliar_aleatorio_analitico(
         "spearman": spearman_esp,
         "filtrada": 0.0,
     }
+
+
+def dispersao_aleatorio(Y: pd.DataFrame) -> list[float]:
+    """[DP, mediana, P90] exatos do arrependimento do sorteio; cada (base, família) pesa 1/(N * m_i).
+    DP/mediana/P90 das esperanças por base NÃO são os do recomendador aleatório.
+    """
+    regrets, pesos = [], []
+    for _, linha in Y.iterrows():
+        v = linha.dropna().to_numpy(dtype=float)
+        regrets.append(v.max() - v)
+        pesos.append(np.full(len(v), 1.0 / (len(Y) * len(v))))
+    r, w = np.concatenate(regrets), np.concatenate(pesos)
+    ordem = np.argsort(r, kind="mergesort")
+    r, w = r[ordem], w[ordem]
+    acum = np.cumsum(w)
+    dp = float(np.sqrt(np.sum(w * (r - np.sum(w * r)) ** 2)))
+    return [dp] + [float(r[min(np.searchsorted(acum, q - 1e-12), len(r) - 1)]) for q in (0.5, 0.9)]
 
 
 def resumir_resultados(df_detalhado: pd.DataFrame) -> pd.DataFrame:
@@ -505,6 +527,9 @@ def avaliar_lodo(
 
     df_detalhado = pd.DataFrame(registros)
     df_resumo = resumir_resultados(df_detalhado)
+    if incluir_referencias:
+        linha = df_resumo["metodo"] == "Aleatório (analítico)"
+        df_resumo.loc[linha, ["regret_dp", "regret_mediano", "regret_p90"]] = dispersao_aleatorio(Y)
     return df_detalhado, df_resumo
 
 
