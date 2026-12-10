@@ -227,3 +227,5 @@ data/*
 !data/familias.csv
 !data/flows.csv
 !data/tabelas/
+!data/metacaracteristicas.csv
+!data/tabelas_acuracia/
