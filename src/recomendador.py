@@ -444,6 +444,7 @@ def avaliar_lodo(
     Y: pd.DataFrame,
     config: ConfigRecomendador | None = None,
     incluir_referencias: bool = True,
+    grupos: dict[str, str] | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Executa o LODO completo sobre qualquer matriz X (bases x meta) e Y (bases x famílias)."""
     cfg = config or ConfigRecomendador()
@@ -459,9 +460,12 @@ def avaliar_lodo(
 
     for ds_id in Y.index:
         #Partição estrita da dobra i (1 base fora, N-1 bases no treino)
-        X_train = X_alinhado.drop(index=ds_id)
+        #Com `grupos`, saem do treino todas as bases parentes da base de teste
+        g = grupos or {}
+        fora = [b for b in Y.index if g.get(b, b) == g.get(ds_id, ds_id)]
+        X_train = X_alinhado.drop(index=fora)
         X_test = X_alinhado.loc[[ds_id]]
-        Y_train = Y.drop(index=ds_id)
+        Y_train = Y.drop(index=fora)
         y_test = Y.loc[ds_id]
 
         #Fit nas N-1 bases de treino
