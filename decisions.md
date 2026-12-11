@@ -610,3 +610,14 @@ confirmatória da Seção 16.3 não foi alterada.
   baseline) foi de $-0{,}0099$ nas 6 bases NASA, $0{,}0000$ nas 5 mfeat do núcleo e
   $+0{,}0011$ nas outras 34.
 - `cat_to_num` é indefinida em bases sem atributos numéricos e recebe a mediana do treino.
+
+### 16.8 Registros antes das sensibilidades
+- Diagnóstico do pré-processamento por dobra (45, 58 e 60 bases): sem erros, avisos ou
+  valores não finitos. Há valores extremos em bases de teste (até 1.673 desvios no padrão
+  e 434 com `PowerTransformer`, com lambdas até 679). O pré-processamento foi mantido.
+- Critério definido antes das sensibilidades: nas tabelas `60 × 22` com e sem limpeza,
+  calcula-se por base $\Delta_i = d_i^{\text{sem}} - d_i^{\text{com}}$, com
+  $d_i = R_i^{\text{kNN}} - R_i^{\text{baseline}}$ ($k=5$). Será feita uma análise
+  exploratória dos limiares da regra de limpeza se, em AUC ou em acurácia, (a) o IC 95%
+  da média de $\Delta_i$ não incluir zero, ou (b) o IC 95% da média de $d_i$ incluir zero
+  em uma versão e não na outra.
