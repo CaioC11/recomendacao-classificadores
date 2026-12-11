@@ -1,6 +1,6 @@
 # Decisões de desenho do experimento (versão 1)
 
-Última atualização: 05/dez/2026. Cada decisão traz o motivo e os números que a sustentam.
+Última atualização: 11/dez/2026. Cada decisão traz o motivo e os números que a sustentam.
 Há hipóteses ou escolhas ainda em aberto.
 ---
 
@@ -579,3 +579,34 @@ desempenho observado na base $i$ e $\hat{f}_1$ a família recomendada em 1º lug
   de robustez, sem promover variantes a modelo principal após a observação dos resultados.
 - Evidência: `src/extracao_metacaracteristicas.py`, `data/metacaracteristicas.csv` e
   `notebooks/03_preparacao_acuracia.ipynb`.
+
+### 16.7 Registros posteriores à geração da prévia em AUC (10/dez/2026)
+Itens registrados após a geração da prévia em AUC (`45 × 17`). A inspeção por base feita
+na auditoria motivou o leave-one-group-out, que por isso é exploratório. A configuração
+confirmatória da Seção 16.3 não foi alterada.
+
+**Decisões já presentes no código e agora documentadas**
+- Extração das metacaracterísticas: atributos constantes ou 100% `NaN` são removidos
+  antes da imputação e do `pymfe`.
+- Sensibilidade com `KNNImputer`: as colunas são padronizadas antes da imputação, para
+  que escalas grandes não dominem a distância, e o escalonamento final é aplicado depois.
+- Empates nos escores (arredondados em 12 casas): no $k$-NN, desfeitos pelo escore do
+  baseline da dobra e depois pelo nome da família; no baseline, pelo nome.
+- Aleatório analítico: desvio-padrão, mediana e P90 são calculados sobre a distribuição
+  de todos os pares (base, família), cada um com peso $1/(N \cdot m_i)$.
+- Acurácia: apenas os `run_id` presentes na AUC limpa são usados (4 runs exclusivos da
+  acurácia ficam fora da versão limpa).
+
+**Análises definidas após a prévia**
+- Wilcoxon: diferenças arredondadas em 12 casas e `zero_method="wilcox"` (zeros
+  descartados), com o placar vitórias/empates/derrotas reportado junto.
+- *Leave-one-group-out* exploratório: deixa fora do treino todas as bases do mesmo grupo
+  de origem da base de teste. Grupos: NASA (tasks 3902, 3903, 3904, 3913, 3917, 3918) e
+  mfeat (tasks 12, 14, 16, 18, 22, 146824).
+
+**Limitações**
+- Há bases relacionadas na suíte, o que facilita o LODO e fere a independência suposta
+  pelo Wilcoxon. Na prévia ($k=5$), a diferença média de arrependimento ($k$-NN menos
+  baseline) foi de $-0{,}0099$ nas 6 bases NASA, $0{,}0000$ nas 5 mfeat do núcleo e
+  $+0{,}0011$ nas outras 34.
+- `cat_to_num` é indefinida em bases sem atributos numéricos e recebe a mediana do treino.

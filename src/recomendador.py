@@ -90,6 +90,9 @@ class PreprocessadorDobra:
             self.scaler_ = StandardScaler()
 
         self.scaler_.fit(arr)
+        saida = self.scaler_.transform(arr)
+        if not np.isfinite(saida).all() or (np.ptp(saida, axis=0) == 0).any():
+            raise ValueError("Pré-processamento gerou NaN/inf ou coluna constante.")
         return self
 
     def transform(self, X: pd.DataFrame) -> np.ndarray:
@@ -243,12 +246,12 @@ def ordenar_familias_deterministico(
     def _chave(familia: str) -> tuple[int, float, int, float, str]:
         val = float(escores_s_hat.loc[familia])
         is_nan = 1 if math.isnan(val) else 0
-        val_ord = 0.0 if is_nan else val
+        val_ord = 0.0 if is_nan else round(val, 12)  # empate numérico = empate
 
         if desempate is not None and familia in desempate.index:
             tie_val = float(desempate.loc[familia])
             tie_nan = 1 if math.isnan(tie_val) else 0
-            tie_ord = 0.0 if tie_nan else tie_val
+            tie_ord = 0.0 if tie_nan else round(tie_val, 12)
         else:
             tie_nan = 1
             tie_ord = 0.0
@@ -314,6 +317,8 @@ def avaliar_predicao_base(
         "regret_top3": regret_top3,
         "spearman": rho,
         "filtrada": foi_filtrada,
+        "familia_top1": ordem[0],
+        "ranking": "|".join(ordem),
     }
 
 
@@ -377,6 +382,23 @@ def avaliar_aleatorio_analitico(
     }
 
 
+def dispersao_aleatorio(Y: pd.DataFrame) -> list[float]:
+    """[DP, mediana, P90] exatos do arrependimento do sorteio; cada (base, família) pesa 1/(N * m_i).
+    DP/mediana/P90 das esperanças por base NÃO são os do recomendador aleatório.
+    """
+    regrets, pesos = [], []
+    for _, linha in Y.iterrows():
+        v = linha.dropna().to_numpy(dtype=float)
+        regrets.append(v.max() - v)
+        pesos.append(np.full(len(v), 1.0 / (len(Y) * len(v))))
+    r, w = np.concatenate(regrets), np.concatenate(pesos)
+    ordem = np.argsort(r, kind="mergesort")
+    r, w = r[ordem], w[ordem]
+    acum = np.cumsum(w)
+    dp = float(np.sqrt(np.sum(w * (r - np.sum(w * r)) ** 2)))
+    return [dp] + [float(r[min(np.searchsorted(acum, q - 1e-12), len(r) - 1)]) for q in (0.5, 0.9)]
+
+
 def resumir_resultados(df_detalhado: pd.DataFrame) -> pd.DataFrame:
     """Agrega as métricas por método."""
     ordem_metodos = list(dict.fromkeys(df_detalhado["metodo"].tolist()))
@@ -422,6 +444,7 @@ def avaliar_lodo(
     Y: pd.DataFrame,
     config: ConfigRecomendador | None = None,
     incluir_referencias: bool = True,
+    grupos: dict[str, str] | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Executa o LODO completo sobre qualquer matriz X (bases x meta) e Y (bases x famílias)."""
     cfg = config or ConfigRecomendador()
@@ -437,9 +460,12 @@ def avaliar_lodo(
 
     for ds_id in Y.index:
         #Partição estrita da dobra i (1 base fora, N-1 bases no treino)
-        X_train = X_alinhado.drop(index=ds_id)
+        #Com `grupos`, saem do treino todas as bases parentes da base de teste
+        g = grupos or {}
+        fora = [b for b in Y.index if g.get(b, b) == g.get(ds_id, ds_id)]
+        X_train = X_alinhado.drop(index=fora)
         X_test = X_alinhado.loc[[ds_id]]
-        Y_train = Y.drop(index=ds_id)
+        Y_train = Y.drop(index=fora)
         y_test = Y.loc[ds_id]
 
         #Fit nas N-1 bases de treino
@@ -505,6 +531,9 @@ def avaliar_lodo(
 
     df_detalhado = pd.DataFrame(registros)
     df_resumo = resumir_resultados(df_detalhado)
+    if incluir_referencias:
+        linha = df_resumo["metodo"] == "Aleatório (analítico)"
+        df_resumo.loc[linha, ["regret_dp", "regret_mediano", "regret_p90"]] = dispersao_aleatorio(Y)
     return df_detalhado, df_resumo
 
 

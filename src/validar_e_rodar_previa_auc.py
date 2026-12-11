@@ -176,6 +176,54 @@ def test_faltantes_fallback_e_taxa_filtragem() -> None:
     assert np.isclose(m["spearman"], 1.0, atol=1e-12)
 
 
+def test_lodo_sem_vazamento() -> None:
+    """Testa o próprio avaliar_lodo: Y_i não muda a recomendação de i; X_i não entra no fit."""
+    X, Y = _gerar_dados_sinteticos(n_bases=20, n_meta=15, n_familias=8, seed=3)
+    cfg = ConfigRecomendador()
+    refs = ("Oráculo", "Aleatório (analítico)")
+
+    vistos: list[set] = []
+    fit_original = PreprocessadorDobra.fit
+
+    def fit_espiao(self, X_train):
+        vistos.append(set(X_train.index))
+        return fit_original(self, X_train)
+
+    PreprocessadorDobra.fit = fit_espiao
+    try:
+        ref, _ = avaliar_lodo(X, Y, config=cfg)
+    finally:
+        PreprocessadorDobra.fit = fit_original
+
+    assert len(vistos) == len(Y)
+    for ds_id, treino in zip(Y.index, vistos):
+        assert treino == set(Y.index) - {ds_id}
+
+    def rankings(df, ds_id):
+        sel = df[(df["dataset_id"] == ds_id) & ~df["metodo"].isin(refs)]
+        return sel["ranking"].tolist()
+
+    for ds_id in Y.index:
+        Y_sab = Y.copy()
+        Y_sab.loc[ds_id] = Y.loc[ds_id].to_numpy()[::-1]
+        alt, _ = avaliar_lodo(X, Y_sab, config=cfg)
+        assert rankings(ref, ds_id) == rankings(alt, ds_id), f"Y de {ds_id} vazou"
+
+
+def test_knn_fallback_e_nan_nos_vizinhos() -> None:
+    """Seção 16.4: ignora vizinho NaN; sem nenhum vizinho válido usa a média do treino."""
+    X_tr = np.array([[0.0], [1.0], [10.0]])
+    Y_tr = pd.DataFrame(
+        {"f0": [0.9, 0.8, 0.5], "f1": [np.nan, 0.7, 0.6], "f2": [np.nan, np.nan, 0.9]},
+        index=["a", "b", "c"],
+    )
+    s = KNNRecomendador(k=2).fit(X_tr, Y_tr).predict_one(np.array([0.0]))
+    postos = calcular_postos_normalizados(Y_tr)
+    assert np.isclose(s["f1"], postos.loc["b", "f1"])  # só o vizinho b observou f1
+    assert np.isclose(s["f2"], postos["f2"].mean())    # fallback do treino
+    assert np.isfinite(s).all()                        # distância zero não quebra
+
+
 def rodar_suite_testes() -> None:
     testes = [
         test_oraculo_perfeito,
@@ -183,6 +231,8 @@ def rodar_suite_testes() -> None:
         test_zero_leakage_perturbacao_X_e_Y,
         test_aleatorio_analitico_contra_monte_carlo,
         test_faltantes_fallback_e_taxa_filtragem,
+        test_lodo_sem_vazamento,
+        test_knn_fallback_e_nan_nos_vizinhos,
     ]
     print("=== EXECUTANDO SUÍTE DE TESTES DE SANIDADE E ZERO-LEAKAGE ===")
     for fn in testes:
