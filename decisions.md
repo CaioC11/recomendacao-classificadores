@@ -621,3 +621,16 @@ confirmatória da Seção 16.3 não foi alterada.
   exploratória dos limiares da regra de limpeza se, em AUC ou em acurácia, (a) o IC 95%
   da média de $\Delta_i$ não incluir zero, ou (b) o IC 95% da média de $d_i$ incluir zero
   em uma versão e não na outra.
+
+### 16.9 Adendo à 16.8: limpeza no núcleo 45 × 17 (registrado em 14/dez/2026)
+- A comparação com e sem limpeza passa a fazer parte do resultado principal: o núcleo
+  45 × 17 é reportado com limpeza v3 (versão confirmatória, 16.3 e 16.6) e sem limpeza
+  (`tab_sub3_sem_limpeza` restrita às 45 bases e 17 famílias), em AUC e em acurácia, com
+  a mesma configuração, métricas, placar e IC.
+- A versão sem limpeza é uma sensibilidade. O p-valor confirmatório continua sendo o da
+  versão com limpeza.
+- Os critérios (a) e (b) da 16.8 são avaliados também no núcleo 45 × 17, além do 60 × 22.
+- Este adendo foi escrito depois da execução dos Blocos 4 e 5. No momento do registro, o
+  critério (b) já havia sido acionado em acurácia no 60 × 22 e, no 45 × 17, em AUC
+  (diferença sem limpeza de −0,0051, IC de −0,0076 a −0,0029). A análise de limiares da
+  limpeza é motivada por esses disparos.
