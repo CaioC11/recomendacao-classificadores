@@ -610,3 +610,65 @@ confirmatória da Seção 16.3 não foi alterada.
   baseline) foi de $-0{,}0099$ nas 6 bases NASA, $0{,}0000$ nas 5 mfeat do núcleo e
   $+0{,}0011$ nas outras 34.
 - `cat_to_num` é indefinida em bases sem atributos numéricos e recebe a mediana do treino.
+
+### 16.8 Registros antes das sensibilidades
+- Diagnóstico do pré-processamento por dobra (45, 58 e 60 bases): sem erros, avisos ou
+  valores não finitos. Há valores extremos em bases de teste (até 1.673 desvios no padrão
+  e 434 com `PowerTransformer`, com lambdas até 679). O pré-processamento foi mantido.
+- Critério definido antes das sensibilidades: nas tabelas `60 × 22` com e sem limpeza,
+  calcula-se por base $\Delta_i = d_i^{\text{sem}} - d_i^{\text{com}}$, com
+  $d_i = R_i^{\text{kNN}} - R_i^{\text{baseline}}$ ($k=5$). Será feita uma análise
+  exploratória dos limiares da regra de limpeza se, em AUC ou em acurácia, (a) o IC 95%
+  da média de $\Delta_i$ não incluir zero, ou (b) o IC 95% da média de $d_i$ incluir zero
+  em uma versão e não na outra.
+
+### 16.9 Adendo à 16.8: limpeza no núcleo 45 × 17 (registrado em 14/dez/2026)
+- A comparação com e sem limpeza passa a fazer parte do resultado principal: o núcleo
+  45 × 17 é reportado com limpeza v3 (versão confirmatória, 16.3 e 16.6) e sem limpeza
+  (`tab_sub3_sem_limpeza` restrita às 45 bases e 17 famílias), em AUC e em acurácia, com
+  a mesma configuração, métricas, placar e IC.
+- A versão sem limpeza é uma sensibilidade. O p-valor confirmatório continua sendo o da
+  versão com limpeza.
+- Os critérios (a) e (b) da 16.8 são avaliados também no núcleo 45 × 17, além do 60 × 22.
+- Este adendo foi escrito depois da execução dos Blocos 4 e 5. No momento do registro, o
+  critério (b) já havia sido acionado em acurácia no 60 × 22 e, no 45 × 17, em AUC
+  (diferença sem limpeza de −0,0051, IC de −0,0076 a −0,0029). A análise de limiares da
+  limpeza é motivada por esses disparos.
+
+### 16.10 Análise de limiares da regra de limpeza (registrada em 14/dez/2026, antes da execução)
+- Motivação: disparo dos critérios da 16.8 no 60 × 22 (acurácia) e no 45 × 17 (AUC).
+- Variações um parâmetro por vez da regra v3, aplicadas aos runs brutos de AUC; na
+  acurácia, são removidos os mesmos `run_id` (Seção 16.1):
+  1. janela 0,49 a 0,51 (v3: 0,47 a 0,53);
+  2. janela 0,45 a 0,55;
+  3. repetição mínima de 500 runs e 1% da task (v3: 200 e 0,5%);
+  4. repetição mínima de 100 runs e 0,25% da task;
+  5. remover apenas AUC exatamente igual a 0,5.
+- Validação do código: com os parâmetros da v3, o resultado deve reproduzir exatamente
+  `runs_limpos_v3` (2.778.717 runs) e `tab_sub3`.
+- Para cada variante, nos núcleos 45 × 17 e 60 × 22, em AUC e em acurácia: runs removidos,
+  células do `max_sub3` que mudam mais que o LIM, arrependimento médio do k-NN (k=5) e do
+  baseline, diferença com IC 95% e placar. Análise exploratória, sem p-valor.
+
+### 16.11 Adendo: restauração da 16.10, correção de `tab_sub3_sem_limpeza` (AUC) e nota sobre o IC (15/dez/2026)
+- **Restauração de registro:** o texto da Seção 16.10 (originalmente commitado em `cb597d7` antes da execução de `src/sensibilidade_limpeza.py`) foi reinserido no `decisions.md` por não constar na revisão de trabalho do arquivo.
+- **Achado e causa na `tab_sub3_sem_limpeza` (AUC):** a auditoria do script de limiares mostrou que a tabela salva `data/tabelas/tab_sub3_sem_limpeza.{parquet,csv}` de AUC divergia do cálculo sobre todos os *runs* em 33 células (27 bases distintas; diferença máxima `0,00306`), sem alterar a máscara de `NaN`. O script `src/verificar_causa_sem_limpeza.py` confirmou equivalência numérica exata (`0,00000`, 0 células): a tabela antiga excluía 304 *runs* pertencentes a 65 *flows* removidos por inteiro pela limpeza `v3` (comportamento equivalente a um `merge(how="inner")` com os *flows* sobreviventes).
+- **Acurácia inalterada:** no `notebooks/03_preparacao_acuracia.ipynb`, a tabela de AUC sem limpeza é usada apenas como molde de índice, colunas e máscara de `NaN`. Como a máscara não mudou, a tabela de acurácia não foi afetada (diferença `0,00000`, 0 células).
+- **Correção e impacto nos resultados:** a tabela de AUC foi regenerada com todos os *runs* (commit `49bf5fe`), os scripts `src/rodar_blocos_4_5.py` e `src/limpeza_45x17.py` foram reexecutados (commit `9499392`) e a conferência de ponta a ponta passou com diferença zero (commit `910bc59`).
+  - **Confirmatório (`45 × 17` com limpeza `v3`):** inalterado em AUC (`−0,00052`; IC `−0,00375` a `+0,00324`; placar `19/17/9`; $p = 0{,}13286$) e em acurácia (`+0,00070`; IC `−0,00462` a `+0,00696`; placar `21/8/16`; $p = 0{,}38569$).
+  - **Sensibilidade sem limpeza no `45 × 17` (AUC):** o valor provisório da Seção 16.9 (`−0,0051`; IC `−0,0076` a `−0,0029`) foi atualizado para **`−0,00569`** (IC `−0,00828` a `−0,00341`; placar `37/7/1`). A mudança (`sem − com = −0,00517`; IC `−0,00861` a `−0,00222`) mantém os critérios (a) e (b) da 16.8 acionados.
+  - **Recorte `60 × 22`:** em AUC, a diferença entre com e sem limpeza permanece praticamente nula (`−0,00001`; IC `−0,00045` a `+0,00055`), sem acionar o critério 16.8. Em acurácia, os números permanecem idênticos (`−0,00057`; IC `−0,00235` a `+0,00093`, com disparo fraco do critério (b) pelo limite inferior oscilando em torno de zero).
+  - **Origem dos arquivos:** o critério 16.8 no `60 × 22` sai de `results/blocos_4_5/` e no `45 × 17` sai de `results/limpeza_45x17/`.
+- **Nota sobre a 4ª/5ª casa do IC de *bootstrap*:** para o principal em AUC, a fonte oficial (`src/rodar_inferencia.py` e `src/rodar_blocos_4_5.py`) reporta IC `−0,00375` a `+0,00324`, enquanto `src/sensibilidade_limpeza.py` e `src/limpeza_45x17.py` reportam `−0,00382` a `+0,00316` (o mesmo ocorre em acurácia: `−0,00462` a `+0,00696` contra `−0,00465` a `+0,00674`), mantendo ponto, placar, $p$-valor, $B = 10.000$ e semente `42` idênticos. A diferença é ruído de Monte Carlo decorrente da ordem das bases no vetor $d$ antes da reamostragem. O relatório adota o IC de `src/rodar_inferencia.py` como fonte única; dentro de cada tabela, a ordem é consistente para comparações pareadas.
+- **Pendência de reprodutibilidade:** o `notebooks/01_preparacao_dados.ipynb` (célula que gera `tab_sub3_sem_limpeza`) deve ser revisado caso venha a ser reexecutado, para não sobrescrever a tabela corrigida.
+
+### 16.12 Síntese exploratória: bootstrap por grupo, estratificações e forest plot (15/dez/2026)
+- **Bootstrap por grupo (`src/bootstrap_grupos.py`, `results/blocos_4_5/tabelas/bootstrap_grupos.csv`):** reamostragem com reposição ($B = 10.000$, semente `42`) agrupando as bases parentes definidas na Seção 16.7 (`nasa` com 6 bases; `mfeat` com 5 no núcleo e 6 no total) em **36 unidades independentes** no `45 × 17` e **50 unidades** no `60 × 22`. Nenhum cenário muda de conclusão quanto a cruzar ou não o zero:
+  - **Principal (`45 × 17` com limpeza `v3`):** IC em AUC alarga de `[−0,00382, +0,00316]` para `[−0,00415, +0,00412]`; em acurácia, vai de `[−0,00465, +0,00674]` para `[−0,00450, +0,00756]`.
+  - **Sem limpeza (`45 × 17`):** em AUC, o IC alarga de `[−0,00828, −0,00341]` para `[−0,00860, −0,00288]` (permanecendo abaixo de zero), e a mudança `sem − com` fica em `[−0,00952, −0,00211]`. A decomposição por grupo mostra que o efeito sem limpeza não vem de `nasa` (`−0,00993` com limpeza vs. `−0,01074` sem), mas sim das **34 bases isoladas** (`+0,00106` com limpeza vs. `−0,00592` sem), confirmando que a remoção da limpeza degrada o ranking médio global do *baseline* nas bases gerais, enquanto qualquer limiar mínimo da Seção 16.10 mantém o resultado alinhado ao confirmatório (`−0,0004` a `−0,0012`, cruzando zero).
+  - **Leave-one-group-out (`45 × 17`):** IC por grupo em `[−0,00175, +0,00620]` (AUC) e `[−0,00448, +0,00760]` (acurácia).
+- **Estratificações (`results/inferencia_45x17/estratos_*.csv` e `results/blocos_4_5/tabelas/comparacoes_knn_vs_baseline.csv`):**
+  - No `45 × 17` (AUC), o $k$-NN supera o *baseline* em 17 de 25 bases binárias (`−0,00377`; IC `[−0,00779, +0,00062]`), mas empata em 15 de 20 multiclasse (`2/15/3`; `+0,00353`, IC `[−0,00091, +0,00960]`).
+  - No `60 × 22`, o desvio favorável ao *baseline* em acurácia (`+0,00646`; IC `[+0,00036, +0,01374]`) concentra-se nas **14 bases `só-sklearn`** (`+0,02431`; IC `[+0,00501, +0,04834]`, taxa de filtragem de 28,6%), enquanto nas **46 bases completas** a diferença é nula (`+0,00102`; IC `[−0,00338, +0,00589]`).
+  - Na concordância AUC × acurácia (`concordancia_auc_acuracia.csv`), a mediana de Spearman é maior nas multiclasse (`0,751` vs. `0,615` no `45 × 17`), com mínimo de `0,1005` em `mfeat-morphological` (`tid = 18`), onde ambas as métricas ainda concordam na 1ª família (`weka:logistic`).
+- **Atualização gráfica:** o painel `results/blocos_4_5/figuras/4_sensibilidades.{png,pdf}` passa a exibir também o cenário `Sem limpeza (45×17)`.
