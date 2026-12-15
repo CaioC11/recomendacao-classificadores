@@ -265,12 +265,18 @@ def figuras(detalhes, comp, res, conc) -> None:
     eixos[1].legend(frameon=False, loc="upper left")
     salvar_fig(fig, "3_acertos")
 
-    #Painel de sensibilidades
-    fig, eixos = plt.subplots(1, 2, figsize=(10, 4.8), sharey=True, sharex=True)
+    #Painel de sensibilidades (inclui 45x17 sem limpeza da Seção 16.9)
+    lim45 = pd.read_csv(RAIZ / "results/limpeza_45x17/limpeza_45x17.csv")
+    ordem = ["principal", "sem_limpeza_45"] + [k for k in CENARIOS if k != "principal"]
+    rotulos = ["Principal (45×17)", "Sem limpeza (45×17)"] + [v[0] for k, v in CENARIOS.items() if k != "principal"]
+    fig, eixos = plt.subplots(1, 2, figsize=(10, 5.1), sharey=True, sharex=True)
     for ax, metrica in zip(eixos, METRICAS):
         c = comp[(comp["metrica"] == metrica) & (comp["estrato"] == "total")
                  & (comp["metodo"] == PRINCIPAL) & (comp["medida"] == "regret_media")]
-        c = c.set_index("cenario").loc[list(CENARIOS)]
+        c = c.set_index("cenario")[["diferenca", "ic95_inf", "ic95_sup"]]
+        s45 = lim45[(lim45["metrica"] == metrica) & (lim45["versao"] == "sem")].iloc[0]
+        c.loc["sem_limpeza_45"] = [s45["dif_media"], s45["ic95_inf"], s45["ic95_sup"]]
+        c = c.loc[ordem]
         for y, (chave, l) in enumerate(c.iterrows()):
             ax.errorbar(l["diferenca"], y,
                         xerr=[[l["diferenca"] - l["ic95_inf"]], [l["ic95_sup"] - l["diferenca"]]],
@@ -280,7 +286,7 @@ def figuras(detalhes, comp, res, conc) -> None:
         ax.set(title=metrica, xlabel="Diferença média (k-NN − baseline), IC 95%")
         ax.xaxis.set_major_formatter(VIRGULA)
         ax.tick_params(axis="x", rotation=45)
-    eixos[0].set_yticks(range(len(CENARIOS)), [v[0] for v in CENARIOS.values()])
+    eixos[0].set_yticks(range(len(ordem)), rotulos)
     eixos[0].invert_yaxis()
     salvar_fig(fig, "4_sensibilidades")
 
