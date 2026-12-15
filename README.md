@@ -29,7 +29,7 @@ recomendacao-classificadores/
 ├── data/
 │   ├── cobertura_tasks.csv                     # Cobertura inicial de runs e flows nas 60 tasks selecionadas
 │   ├── contagem_runs.csv                       # Estimativa de volume de runs por task usada na extração
-│   ├── flows.csv                               # Catálogo dos 2.794 flows extraídos (flow_id e flow_name)
+│   ├── flows.csv                               # Catálogo dos 2.796 flows extraídos (flow_id e flow_name)
 │   ├── familias.csv                            # Mapeamento das 657 famílias, cobertura e flag das 22 finais
 │   ├── metacaracteristicas.csv                 # 72 descritores por base (71 pymfe + frac_missing)
 │   ├── tabelas/                                # Matrizes base × família em AUC-ROC (.csv e .parquet)

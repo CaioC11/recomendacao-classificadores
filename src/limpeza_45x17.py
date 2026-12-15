@@ -7,7 +7,6 @@ Uso: python src/limpeza_45x17.py
 from pathlib import Path
 import sys
 
-import numpy as np
 import pandas as pd
 
 RAIZ = Path(__file__).resolve().parents[1]

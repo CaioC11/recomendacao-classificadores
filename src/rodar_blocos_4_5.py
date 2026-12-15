@@ -22,7 +22,7 @@ sys.path.insert(0, str(RAIZ / "src"))
 from src.recomendador import (ConfigRecomendador, KNNRecomendador, PreprocessadorDobra,
                               avaliar_lodo, dispersao_aleatorio, resumir_resultados)
 from validar_e_rodar_previa_auc import _carregar_dados_reais
-from rodar_inferencia import ALEATORIO, BASELINE, PRINCIPAL, B, SEED, comparar, placar
+from rodar_inferencia import ALEATORIO, BASELINE, PRINCIPAL, B, SEED, comparar
 from rodar_logo_auc import GRUPOS
 
 SAIDA = RAIZ / "results/blocos_4_5"
