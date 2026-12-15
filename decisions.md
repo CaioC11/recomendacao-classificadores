@@ -1,7 +1,6 @@
 # Decisões de desenho do experimento (versão 1)
 
-Última atualização: 11/dez/2026. Cada decisão traz o motivo e os números que a sustentam.
-Há hipóteses ou escolhas ainda em aberto.
+Última atualização: 15/dez/2026. Cada decisão traz o motivo e os números que a sustentam; as pendências da Fase 1 (Seção 15) foram concluídas e congeladas na Seção 16.
 ---
 
 ## 1. Métrica
@@ -397,7 +396,8 @@ das famílias dentro de cada base e a correlação é de Spearman, uma por base,
   assumidos como weka pelo nome do algoritmo, sem confirmação nos metadados
 - Os limiares da regra de limpeza (200 runs, 0,5% da task, ±0,0005, janela de 0,47 a
   0,53) não tiveram análise de sensibilidade; o efeito total da limpeza é delimitado pela
-  comparação com e sem limpeza (`tab_sub3_sem_limpeza`)
+  comparação com e sem limpeza (`tab_sub3_sem_limpeza`). *(Atualização: análise de sensibilidade
+  dos limiares executada posteriormente na Seção 16.10, confirmando estabilidade dos resultados.)*
 - **Variância local em famílias parciais nas sensibilidades (`58 × 22` e `60 × 22`):**
   como os `NaN` das tabelas de desempenho não são imputados, nas sensibilidades que
   incluem as 14 bases só-`sklearn` uma família ausente nessas bases pode ter seu escore
@@ -406,6 +406,8 @@ das famílias dentro de cada base e a correlação é de Spearman, uma por base,
   (`45 × 17`), que não possui células faltantes.
 
 ## 15. Pendências
+
+> **Status:** todas as pendências abaixo foram executadas e formalizadas no protocolo congelado da **Seção 16** (16.1 a 16.12); a lista original é mantida como registro histórico.
 - **Extração das metacaracterísticas (`pymfe`):** calcular os grupos `general`,
   `statistical` e `info-theory` (com codificação `one-hot-full` e descarte de
   `attr_conc`) para as 60 bases, incluindo a fração original de valores faltantes como
@@ -660,7 +662,7 @@ confirmatória da Seção 16.3 não foi alterada.
   - **Recorte `60 × 22`:** em AUC, a diferença entre com e sem limpeza permanece praticamente nula (`−0,00001`; IC `−0,00045` a `+0,00055`), sem acionar o critério 16.8. Em acurácia, os números permanecem idênticos (`−0,00057`; IC `−0,00235` a `+0,00093`, com disparo fraco do critério (b) pelo limite inferior oscilando em torno de zero).
   - **Origem dos arquivos:** o critério 16.8 no `60 × 22` sai de `results/blocos_4_5/` e no `45 × 17` sai de `results/limpeza_45x17/`.
 - **Nota sobre a 4ª/5ª casa do IC de *bootstrap*:** para o principal em AUC, a fonte oficial (`src/rodar_inferencia.py` e `src/rodar_blocos_4_5.py`) reporta IC `−0,00375` a `+0,00324`, enquanto `src/sensibilidade_limpeza.py` e `src/limpeza_45x17.py` reportam `−0,00382` a `+0,00316` (o mesmo ocorre em acurácia: `−0,00462` a `+0,00696` contra `−0,00465` a `+0,00674`), mantendo ponto, placar, $p$-valor, $B = 10.000$ e semente `42` idênticos. A diferença é ruído de Monte Carlo decorrente da ordem das bases no vetor $d$ antes da reamostragem. O relatório adota o IC de `src/rodar_inferencia.py` como fonte única; dentro de cada tabela, a ordem é consistente para comparações pareadas.
-- **Pendência de reprodutibilidade:** o `notebooks/01_preparacao_dados.ipynb` (célula que gera `tab_sub3_sem_limpeza`) deve ser revisado caso venha a ser reexecutado, para não sobrescrever a tabela corrigida.
+- **Reprodutibilidade do notebook concluída:** as células 63 e 85 do `notebooks/01_preparacao_dados.ipynb` foram atualizadas para mapear os *runs* brutos diretamente a partir de `data/flows.csv` e aplicar a máscara `tab_sub3.notna()`, reproduzindo `data/tabelas/tab_sub3_sem_limpeza.{parquet,csv}` com diferença zero (o script avulso `src/verificar_causa_sem_limpeza.py` foi removido após essa auditoria).
 
 ### 16.12 Síntese exploratória: bootstrap por grupo, estratificações e forest plot (15/dez/2026)
 - **Bootstrap por grupo (`src/bootstrap_grupos.py`, `results/blocos_4_5/tabelas/bootstrap_grupos.csv`):** reamostragem com reposição ($B = 10.000$, semente `42`) agrupando as bases parentes definidas na Seção 16.7 (`nasa` com 6 bases; `mfeat` com 5 no núcleo e 6 no total) em **36 unidades independentes** no `45 × 17` e **50 unidades** no `60 × 22`. Nenhum cenário muda de conclusão quanto a cruzar ou não o zero:
