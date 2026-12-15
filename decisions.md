@@ -634,3 +634,30 @@ confirmatória da Seção 16.3 não foi alterada.
   critério (b) já havia sido acionado em acurácia no 60 × 22 e, no 45 × 17, em AUC
   (diferença sem limpeza de −0,0051, IC de −0,0076 a −0,0029). A análise de limiares da
   limpeza é motivada por esses disparos.
+
+### 16.10 An?lise de limiares da regra de limpeza (registrada em 14/dez/2026, antes da execu??o)
+- Motiva??o: disparo dos crit?rios da 16.8 no 60 ? 22 (acur?cia) e no 45 ? 17 (AUC).
+- Varia??es um par?metro por vez da regra v3, aplicadas aos runs brutos de AUC; na
+  acur?cia, s?o removidos os mesmos `run_id` (Se??o 16.1):
+  1. janela 0,49 a 0,51 (v3: 0,47 a 0,53);
+  2. janela 0,45 a 0,55;
+  3. repeti??o m?nima de 500 runs e 1% da task (v3: 200 e 0,5%);
+  4. repeti??o m?nima de 100 runs e 0,25% da task;
+  5. remover apenas AUC exatamente igual a 0,5.
+- Valida??o do c?digo: com os par?metros da v3, o resultado deve reproduzir exatamente
+  `runs_limpos_v3` (2.778.717 runs) e `tab_sub3`.
+- Para cada variante, nos n?cleos 45 ? 17 e 60 ? 22, em AUC e em acur?cia: runs removidos,
+  c?lulas do `max_sub3` que mudam mais que o LIM, arrependimento m?dio do k-NN (k=5) e do
+  baseline, diferen?a com IC 95% e placar. An?lise explorat?ria, sem p-valor.
+
+### 16.11 Adendo: restaura??o da 16.10, corre??o de `tab_sub3_sem_limpeza` (AUC) e nota sobre o IC (15/dez/2026)
+- **Restaura??o de registro:** o texto da Se??o 16.10 (originalmente commitado em `cb597d7` antes da execu??o de `src/sensibilidade_limpeza.py`) foi reinserido no `decisions.md` por n?o constar na revis?o de trabalho do arquivo.
+- **Achado e causa na `tab_sub3_sem_limpeza` (AUC):** a auditoria do script de limiares mostrou que a tabela salva `data/tabelas/tab_sub3_sem_limpeza.{parquet,csv}` de AUC divergia do c?lculo sobre todos os *runs* em 33 c?lulas (27 bases distintas; diferen?a m?xima `0,00306`), sem alterar a m?scara de `NaN`. O script `src/verificar_causa_sem_limpeza.py` confirmou equival?ncia num?rica exata (`0,00000`, 0 c?lulas): a tabela antiga exclu?a 304 *runs* pertencentes a 65 *flows* removidos por inteiro pela limpeza `v3` (comportamento equivalente a um `merge(how="inner")` com os *flows* sobreviventes).
+- **Acur?cia inalterada:** no `notebooks/03_preparacao_acuracia.ipynb`, a tabela de AUC sem limpeza ? usada apenas como molde de ?ndice, colunas e m?scara de `NaN`. Como a m?scara n?o mudou, a tabela de acur?cia n?o foi afetada (diferen?a `0,00000`, 0 c?lulas).
+- **Corre??o e impacto nos resultados:** a tabela de AUC foi regenerada com todos os *runs* (commit `49bf5fe`), os scripts `src/rodar_blocos_4_5.py` e `src/limpeza_45x17.py` foram reexecutados (commit `9499392`) e a confer?ncia de ponta a ponta passou com diferen?a zero (commit `910bc59`).
+  - **Confirmat?rio (`45 ? 17` com limpeza `v3`):** inalterado em AUC (`?0,00052`; IC `?0,00375` a `+0,00324`; placar `19/17/9`; $p = 0{,}13286$) e em acur?cia (`+0,00070`; IC `?0,00462` a `+0,00696`; placar `21/8/16`; $p = 0{,}38569$).
+  - **Sensibilidade sem limpeza no `45 ? 17` (AUC):** o valor provis?rio da Se??o 16.9 (`?0,0051`; IC `?0,0076` a `?0,0029`) foi atualizado para **`?0,00569`** (IC `?0,00828` a `?0,00341`; placar `37/7/1`). A mudan?a (`sem ? com = ?0,00517`; IC `?0,00861` a `?0,00222`) mant?m os crit?rios (a) e (b) da 16.8 acionados.
+  - **Recorte `60 ? 22`:** em AUC, a diferen?a entre com e sem limpeza permanece praticamente nula (`?0,00001`; IC `?0,00045` a `+0,00055`), sem acionar o crit?rio 16.8. Em acur?cia, os n?meros permanecem id?nticos (`?0,00057`; IC `?0,00235` a `+0,00093`, com disparo fraco do crit?rio (b) pelo limite inferior oscilando em torno de zero).
+  - **Origem dos arquivos:** o crit?rio 16.8 no `60 ? 22` sai de `results/blocos_4_5/` e no `45 ? 17` sai de `results/limpeza_45x17/`.
+- **Nota sobre a 4?/5? casa do IC de *bootstrap*:** para o principal em AUC, a fonte oficial (`src/rodar_inferencia.py` e `src/rodar_blocos_4_5.py`) reporta IC `?0,00375` a `+0,00324`, enquanto `src/sensibilidade_limpeza.py` e `src/limpeza_45x17.py` reportam `?0,00382` a `+0,00316` (o mesmo ocorre em acur?cia: `?0,00462` a `+0,00696` contra `?0,00465` a `+0,00674`), mantendo ponto, placar, $p$-valor, $B = 10.000$ e semente `42` id?nticos. A diferen?a ? ru?do de Monte Carlo decorrente da ordem das bases no vetor $d$ antes da reamostragem. O relat?rio adota o IC de `src/rodar_inferencia.py` como fonte ?nica; dentro de cada tabela, a ordem ? consistente para compara??es pareadas.
+- **Pend?ncia de reprodutibilidade:** o `notebooks/01_preparacao_dados.ipynb` (c?lula que gera `tab_sub3_sem_limpeza`) deve ser revisado caso venha a ser reexecutado, para n?o sobrescrever a tabela corrigida.
