@@ -89,7 +89,7 @@ python src/rodar_blocos_4_5.py
 python src/bootstrap_grupos.py
 ```
 
-*(Nota: `python src/sensibilidade_limpeza.py` reaplica a regra `v3` desde os runs brutos e requer `data/runs_consolidado.parquet` e `data/runs_acuracia_consolidado.parquet` presentes localmente.)*
+*(Nota: `python src/sensibilidade_limpeza.py` reaplica a regra `v3` desde os runs brutos e requer `data/runs_consolidado.parquet` e `data/runs_acuracia_consolidado.parquet` presentes localmente; sem `--pular-validacao`, também exige `data/runs_limpos_v3.parquet`, usado para validar a réplica da `v3`.)*
 
 ### 3. Extração Bruta e Preparação das Tabelas (opcional)
 
