@@ -1,4 +1,4 @@
-# Decisões de desenho do experimento (versão 1)
+# Decisões de desenho do experimento
 
 Última atualização: 16/dez/2026. Cada decisão traz o motivo e os números que a sustentam; as pendências da Fase 1 (Seção 15) foram concluídas e congeladas na Seção 16.
 ---
