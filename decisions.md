@@ -1,6 +1,6 @@
 # Decisões de desenho do experimento (versão 1)
 
-Última atualização: 15/dez/2026. Cada decisão traz o motivo e os números que a sustentam; as pendências da Fase 1 (Seção 15) foram concluídas e congeladas na Seção 16.
+Última atualização: 16/dez/2026. Cada decisão traz o motivo e os números que a sustentam; as pendências da Fase 1 (Seção 15) foram concluídas e congeladas na Seção 16.
 ---
 
 ## 1. Métrica
@@ -15,7 +15,7 @@
   ponderada; a acurácia depende da proporção e do número de classes): o limiar de 0,70 das
   bases fracas e o arrependimento médio entre bases. Por isso os resultados são também
   estratificados entre binárias e multiclasse, nas duas métricas (seção 15).
-- Cobertura: em 3 tasks (3, 6 e 11), AUC e acurácia têm a mesma cobertura de runs e flows (a conferir nas 60 na extração)
+- Cobertura: em 3 tasks (3, 6 e 11), AUC e acurácia têm a mesma cobertura de runs e flows (nas 60 tasks, 4 runs existem só na acurácia e ficam fora da versão limpa; Seção 16.7)
 - Verificação do cálculo (task 11, 3 classes, 5 runs): o valor do OpenML coincide com a AUC
   one-vs-rest ponderada pela frequência das classes, calculada sobre as predições
   agrupadas (maior diferença: 4,6e-7). A média simples entre classes fica abaixo em todos os
@@ -35,7 +35,7 @@
 - Evidência: 01_preparacao_dados.ipynb, Seção 1.
 
 ## 3. Filtros de seleção
-- Instâncias: 500 a 50.000 (custo do pymfe na semana 2)
+- Instâncias: 500 a 50.000
 - Features: no máximo ~500
 - Valores faltantes: aceitos (tratados no pré-processamento das metacaracterísticas)
 - Procedimento de avaliação: único (10-fold, confirmado)
@@ -77,7 +77,7 @@
 
 ## 6. Extração dos runs
 - Na Fase 1 só a métrica `area_under_roc_curve` foi extraída (constante `FUNCAO` em
-  `src/extracao_runs.py`); a acurácia será extraída na Fase 2 (seção 15)
+  `src/extracao_runs.py`); a acurácia foi extraída na Fase 2 (seção 15)
 - `list_evaluations` do OpenML dá erro com size acima de 1000, então a página é de 1000
 - A ordem da listagem padrão não segue run_id nem valor, e o `sort_order` ordena só pelo
   valor da AUC. Por isso foram baixados **todos** os runs das 60 tasks, em duas fases
@@ -146,9 +146,9 @@ Validação da regra (nas 22 famílias finais):
 Efeito da limpeza (comparação com e sem limpeza; em todos os casos, "ranking" é a ordem
 das famílias dentro de cada base e a correlação é de Spearman, uma por base, nas 60 bases):
 - **No max_sub3: relevante**: limpo e bruto calculados com a esperança exata do máximo de
-  3 runs (`emax_exact`). 168 das 1.114 células (15,1%) mudam mais que o
+  3 runs (`emax_exact`). 169 das 1.114 células (15,2%) mudam mais que o
   limiar de materialidade fixo LIM = 0,005, quase sempre com limpo >= bruto (máx. 0,298).
-  Por biblioteca: mlr 21 de 90, sklearn 135 de 514, weka 12 de 510. Correlação entre os rankings 
+  Por biblioteca: mlr 21 de 90, sklearn 136 de 514, weka 12 de 510. Correlação entre os rankings 
   com e sem limpeza: mediana 0,977 (mín. 0,59, base 125920)
 - **Na mediana (`tab_med`)**: diferença limpo menos bruto nas 1.114 células: média 0,020, máximo 0,49 (maior
   que o do max_sub3, 0,298). Correlação entre os rankings com e sem limpeza: mediana 0,971
@@ -217,8 +217,8 @@ das famílias dentro de cada base e a correlação é de Spearman, uma por base,
   própria amostra de runs disponível no OpenML e o limiar de materialidade fixo LIM = 0,005)
 - Distância de AUC entre famílias vizinhas no ranking de cada base (1.054 distâncias na
   `tab_sub3`): mediana 0,0029, média 0,0083, quartis 0,00082 e 0,0088, máx. 0,17. Cerca de
-  um quarto dos pares vizinhos está separado por menos de 0,00082 em AUC (abaixo do limiar
-  de materialidade de 0,005); a ordem estrita entre famílias quase empatadas é instável
+  um quarto dos pares vizinhos está separado por menos de 0,00082 em AUC, e 62,6% por menos
+  que o limiar de materialidade de 0,005 (Seção 16.1); a ordem estrita entre famílias quase empatadas é instável
 - Correlação de ranking por base entre max e max_sub3: mediana 0,73 (média 0,72, mín.
   0,36, máx. 0,94)
 - Robustez do k: max_sub3 contra max_sub10 com mediana 0,93 (média 0,91, mín. 0,66,
@@ -257,8 +257,8 @@ das famílias dentro de cada base e a correlação é de Spearman, uma por base,
   task 28: 0,9905 limpa contra 0,49998 bruta)
 - `nucleo_sub3`, `tab_sub3_sem_fracas` e `nucleo_sub3_sem_fracas` (seções 11 e 12)
 - Todas as tabelas acima são de AUC. As equivalentes de acurácia, incluindo a versão sem
-  limpeza, serão geradas na Fase 2: a limpa usa os mesmos `run_id` da limpeza da AUC e a
-  sem limpeza usa todos os runs.
+  limpeza, foram geradas na Fase 2 (`data/tabelas_acuracia/`, `notebooks/03_preparacao_acuracia.ipynb`):
+  a limpa usa os mesmos `run_id` da limpeza da AUC e a sem limpeza usa todos os runs.
 - Evidência: 01_preparacao_dados.ipynb, Seção 4, Seção 5 e Seção 6.
 
 ## 11. Células faltantes
@@ -308,8 +308,7 @@ das famílias dentro de cada base e a correlação é de Spearman, uma por base,
   125920 (0,665; só 11 famílias). A terceira mais baixa é a 23, com 0,749
 - **Regra (definida antes de rodar o recomendador)**: excluir as bases cujo melhor
   máximo é < 0,70. Gera `tab_sub3_sem_fracas` (58 × 22) e `nucleo_sub3_sem_fracas`
-  (45 × 17; só a 3560 sai do núcleo, porque a 125920 já está fora dele). Não se corta
-  nada pelo resultado
+  (45 × 17; só a 3560 sai do núcleo, porque a 125920 já está fora dele).
 - A mesma lista de bases fracas (3560 e 125920) vale para a acurácia: o limiar de 0,70 é
   definido em AUC e não é recalculado para a acurácia.
 - Saturação: 28 das 60 bases têm melhor máximo > 0,99, com amplitude mediana de 0,073
@@ -335,8 +334,8 @@ das famílias dentro de cada base e a correlação é de Spearman, uma por base,
     acerto no top-1 e top-3 (também nas duas métricas)
   - **Secundária:** correlação de Spearman do ranking completo (mantida para diagnóstico
     global, mas não como métrica principal porque 28 das 60 bases são saturadas acima de
-    0,99 e um quarto dos pares vizinhos difere por menos de 0,00082 em AUC, abaixo do
-    limiar de materialidade de 0,005)
+    0,99 e 62,6% dos pares vizinhos diferem por menos que o limiar de materialidade de 0,005 em
+    AUC, sendo um quarto deles por menos de 0,00082)
 - **Variantes de tabelas a avaliar** (cada uma em AUC e em acurácia):
   1. **Principal:** `nucleo_sub3_sem_fracas` (45 × 17, dados limpos, `max_sub3`)
   2. **Sensibilidade de cobertura (sem imputação):** `tab_sub3_sem_fracas` (58 × 22),
@@ -347,6 +346,7 @@ das famílias dentro de cada base e a correlação é de Spearman, uma por base,
   5. **Sensibilidade de bases fracas:** `tab_sub3` (60 × 22, incluindo as bases 3560 e 125920)
 
 ### Plano preliminar para a Fase 2 (a consolidar após extração completa e estudo do modelo)
+> Registro histórico: este plano foi substituído pelo protocolo congelado da Seção 16 (grade $k \in \{1, 3, 5, 7, 9\}$, distância Manhattan, pré-processamento ajustado por dobra do LODO).
 - **Faltantes nas bases originais (9 de 60 bases)**: partir da imputação simples por base
   antes do `MFE.fit` (mediana nos numéricos, moda nos categóricos) + inclusão da proporção
   original de faltantes como metacaracterística; avaliar métodos alternativos (ex.:
@@ -377,7 +377,7 @@ das famílias dentro de cada base e a correlação é de Spearman, uma por base,
   acerta a proporção da classe majoritária), então não é comparável em valor absoluto
   entre bases. Dentro de cada base o ranking é comparável, porque todas as famílias são
   avaliadas nos mesmos dados.
-- O resultado depende da regra de limpeza (afeta ~15% das células no max_sub3: 168 de
+- O resultado depende da regra de limpeza (afeta ~15% das células no max_sub3: 169 de
   1.114 células)
 - Famílias populares abaixo do corte de cobertura (xgboost, lightgbm) ficam fora
 - Faltantes em bloco: 14 bases (runs de out/2016 a abr/2018) têm quase apenas famílias do
@@ -397,7 +397,7 @@ das famílias dentro de cada base e a correlação é de Spearman, uma por base,
 - Os limiares da regra de limpeza (200 runs, 0,5% da task, ±0,0005, janela de 0,47 a
   0,53) não tiveram análise de sensibilidade; o efeito total da limpeza é delimitado pela
   comparação com e sem limpeza (`tab_sub3_sem_limpeza`). *(Atualização: análise de sensibilidade
-  dos limiares executada posteriormente na Seção 16.10, confirmando estabilidade dos resultados.)*
+  dos limiares executada posteriormente na Seção 16.10, mantendo a diferença k-NN menos baseline entre −0,0012 e −0,0004 em AUC no 45 × 17, sempre cruzando zero; a remoção completa da limpeza, por outro lado, altera o resultado em AUC no 45 × 17, ver Seções 16.9 e 16.11.)*
 - **Variância local em famílias parciais nas sensibilidades (`58 × 22` e `60 × 22`):**
   como os `NaN` das tabelas de desempenho não são imputados, nas sensibilidades que
   incluem as 14 bases só-`sklearn` uma família ausente nessas bases pode ter seu escore
