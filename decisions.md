@@ -1,6 +1,6 @@
 # Decisões de desenho do experimento (versão 1)
 
-Última atualização: 15/dez/2026. Cada decisão traz o motivo e os números que a sustentam; as pendências da Fase 1 (Seção 15) foram concluídas e congeladas na Seção 16.
+Última atualização: 16/dez/2026. Cada decisão traz o motivo e os números que a sustentam; as pendências da Fase 1 (Seção 15) foram concluídas e congeladas na Seção 16.
 ---
 
 ## 1. Métrica
@@ -35,7 +35,7 @@
 - Evidência: 01_preparacao_dados.ipynb, Seção 1.
 
 ## 3. Filtros de seleção
-- Instâncias: 500 a 50.000 (custo do pymfe na semana 2)
+- Instâncias: 500 a 50.000
 - Features: no máximo ~500
 - Valores faltantes: aceitos (tratados no pré-processamento das metacaracterísticas)
 - Procedimento de avaliação: único (10-fold, confirmado)
@@ -77,7 +77,7 @@
 
 ## 6. Extração dos runs
 - Na Fase 1 só a métrica `area_under_roc_curve` foi extraída (constante `FUNCAO` em
-  `src/extracao_runs.py`); a acurácia será extraída na Fase 2 (seção 15)
+  `src/extracao_runs.py`); a acurácia foi extraída na Fase 2 (seção 15)
 - `list_evaluations` do OpenML dá erro com size acima de 1000, então a página é de 1000
 - A ordem da listagem padrão não segue run_id nem valor, e o `sort_order` ordena só pelo
   valor da AUC. Por isso foram baixados **todos** os runs das 60 tasks, em duas fases
@@ -146,9 +146,9 @@ Validação da regra (nas 22 famílias finais):
 Efeito da limpeza (comparação com e sem limpeza; em todos os casos, "ranking" é a ordem
 das famílias dentro de cada base e a correlação é de Spearman, uma por base, nas 60 bases):
 - **No max_sub3: relevante**: limpo e bruto calculados com a esperança exata do máximo de
-  3 runs (`emax_exact`). 168 das 1.114 células (15,1%) mudam mais que o
+  3 runs (`emax_exact`). 169 das 1.114 células (15,2%) mudam mais que o
   limiar de materialidade fixo LIM = 0,005, quase sempre com limpo >= bruto (máx. 0,298).
-  Por biblioteca: mlr 21 de 90, sklearn 135 de 514, weka 12 de 510. Correlação entre os rankings 
+  Por biblioteca: mlr 21 de 90, sklearn 136 de 514, weka 12 de 510. Correlação entre os rankings 
   com e sem limpeza: mediana 0,977 (mín. 0,59, base 125920)
 - **Na mediana (`tab_med`)**: diferença limpo menos bruto nas 1.114 células: média 0,020, máximo 0,49 (maior
   que o do max_sub3, 0,298). Correlação entre os rankings com e sem limpeza: mediana 0,971
@@ -308,8 +308,7 @@ das famílias dentro de cada base e a correlação é de Spearman, uma por base,
   125920 (0,665; só 11 famílias). A terceira mais baixa é a 23, com 0,749
 - **Regra (definida antes de rodar o recomendador)**: excluir as bases cujo melhor
   máximo é < 0,70. Gera `tab_sub3_sem_fracas` (58 × 22) e `nucleo_sub3_sem_fracas`
-  (45 × 17; só a 3560 sai do núcleo, porque a 125920 já está fora dele). Não se corta
-  nada pelo resultado
+  (45 × 17; só a 3560 sai do núcleo, porque a 125920 já está fora dele).
 - A mesma lista de bases fracas (3560 e 125920) vale para a acurácia: o limiar de 0,70 é
   definido em AUC e não é recalculado para a acurácia.
 - Saturação: 28 das 60 bases têm melhor máximo > 0,99, com amplitude mediana de 0,073
@@ -378,7 +377,7 @@ das famílias dentro de cada base e a correlação é de Spearman, uma por base,
   acerta a proporção da classe majoritária), então não é comparável em valor absoluto
   entre bases. Dentro de cada base o ranking é comparável, porque todas as famílias são
   avaliadas nos mesmos dados.
-- O resultado depende da regra de limpeza (afeta ~15% das células no max_sub3: 168 de
+- O resultado depende da regra de limpeza (afeta ~15% das células no max_sub3: 169 de
   1.114 células)
 - Famílias populares abaixo do corte de cobertura (xgboost, lightgbm) ficam fora
 - Faltantes em bloco: 14 bases (runs de out/2016 a abr/2018) têm quase apenas famílias do
