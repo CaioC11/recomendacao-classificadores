@@ -42,7 +42,8 @@ recomendacao-classificadores/
     ├── inferencia_45x17/                       # Resultados confirmatórios, comparações pareadas e estratos
     ├── limpeza_45x17/                          # Impacto da limpeza v3 no núcleo 45 × 17 (AUC e Acurácia)
     ├── sensibilidade_limpeza/                  # Variação de limiares de limpeza e matrizes auxiliares
-    └── blocos_4_5/                             # Tabelas consolidadas, detalhados por cenário e figuras (.pdf/.png)
+    ├── blocos_4_5/                             # Tabelas consolidadas, detalhados por cenário e figuras (.pdf/.png)
+    └── selecao_atributos/                      # Filtro de correlação de Spearman no núcleo 45 × 17
 ```
 
 > **Arquivos locais ignorados no Git (`.gitignore`):** os arquivos brutos compactados por página (`data/runs/` e `data/runs_acuracia/`), os consolidados intermediários em `.parquet` (`data/runs_consolidado.parquet`, `data/runs_limpos_v3.parquet`, `data/runs_acuracia_consolidado.parquet`), backups locais em `data/_arquivo_intermediarios/` e os logs de extração (`data/extracao*.log`) não são versionados devido ao tamanho.
