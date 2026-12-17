@@ -21,7 +21,8 @@ recomendacao-classificadores/
 │   ├── rodar_blocos_4_5.py                     # Sensibilidades (60×22, 58×22, distância, ponderação) e figuras
 │   ├── limpeza_45x17.py                        # Sensibilidade à limpeza v3 no núcleo 45 × 17 (AUC e Acurácia)
 │   ├── sensibilidade_limpeza.py                # Análise de limiares da regra de limpeza (Seção 16.10)
-│   └── bootstrap_grupos.py                     # Bootstrap por grupo (36 e 50 unidades) vs. pareado por base
+│   ├── bootstrap_grupos.py                     # Bootstrap por grupo (36 e 50 unidades) vs. pareado por base
+│   └── rodar_selecao_atributos.py              # Seleção de atributos / metacaracterísticas
 ├── notebooks/
 │   ├── 01_preparacao_dados.ipynb               # Seleção, limpeza v3, famílias, agregação max_sub3 (AUC) e diagnósticos
 │   ├── 02_pymfe_testes.ipynb                   # Testes de invariância categórica, determinismo e faltantes no pymfe
