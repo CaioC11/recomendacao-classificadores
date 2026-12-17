@@ -674,3 +674,10 @@ confirmatória da Seção 16.3 não foi alterada.
   - No `60 × 22`, o desvio favorável ao *baseline* em acurácia (`+0,00646`; IC `[+0,00036, +0,01374]`) concentra-se nas **14 bases `só-sklearn`** (`+0,02431`; IC `[+0,00501, +0,04834]`, taxa de filtragem de 28,6%), enquanto nas **46 bases completas** a diferença é nula (`+0,00102`; IC `[−0,00338, +0,00589]`).
   - Na concordância AUC × acurácia (`concordancia_auc_acuracia.csv`), a mediana de Spearman é maior nas multiclasse (`0,751` vs. `0,615` no `45 × 17`), com mínimo de `0,1005` em `mfeat-morphological` (`tid = 18`), onde ambas as métricas ainda concordam na 1ª família (`weka:logistic`).
 - **Atualização gráfica:** o painel `results/blocos_4_5/figuras/4_sensibilidades.{png,pdf}` passa a exibir também o cenário `Sem limpeza (45×17)`.
+
+### 16.13 Seleção de atributos (exploratória, definida após os resultados principais)
+
+* **Método:** filtro de correlação de Spearman ($|\rho| > 0{,}9$), percorrendo as colunas na ordem da tabela e removendo as redundantes.
+* **Escopo:** ajustado apenas nas bases de treino de cada dobra do LODO.
+* **Configuração:** núcleo `45 × 17`, `k = 5`, avaliado em AUC e acurácia, com e sem limpeza.
+* **Regra de reporte:** limiar único fixado antes da execução; o resultado será reportado qualquer que seja.

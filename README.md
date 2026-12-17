@@ -88,6 +88,7 @@ python src/rodar_inferencia.py
 python src/limpeza_45x17.py
 python src/rodar_blocos_4_5.py
 python src/bootstrap_grupos.py
+python src/rodar_selecao_atributos.py
 ```
 
 *(Nota: `python src/sensibilidade_limpeza.py` reaplica a regra `v3` desde os runs brutos e requer `data/runs_consolidado.parquet` e `data/runs_acuracia_consolidado.parquet` presentes localmente; sem `--pular-validacao`, também exige `data/runs_limpos_v3.parquet`, usado para validar a réplica da `v3`.)*
