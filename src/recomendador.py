@@ -33,6 +33,7 @@ class ConfigRecomendador:
     limiar_materialidade: float = 0.005
     ks: tuple[int, ...] = (1, 3, 5, 7, 9)
     k_confirmatorio: int = 5
+    limiar_correlacao: float | None = None  # 16.13: filtro de Spearman, desligado por padrão
 
 
 class PreprocessadorDobra:
@@ -64,6 +65,15 @@ class PreprocessadorDobra:
 
         if not cols_var_ok:
             raise ValueError("Nenhuma metacaracterística sobreviveu aos filtros da dobra.")
+
+        #Filtro de correlação (16.13), ajustado só no treino da dobra
+        if self.config.limiar_correlacao is not None:
+            corr = X_train[cols_var_ok].corr(method="spearman").abs()
+            mantidas: list[str] = []
+            for col in cols_var_ok:
+                if not (corr.loc[col, mantidas] > self.config.limiar_correlacao).any():
+                    mantidas.append(col)
+            cols_var_ok = mantidas
 
         self.selected_cols_ = cols_var_ok
         arr = X_train[self.selected_cols_].to_numpy(dtype=float, copy=True)
